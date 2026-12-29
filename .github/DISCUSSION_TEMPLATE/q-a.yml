@@ -1,0 +1,23 @@
+title: "How do I "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask anything about setting up, using or changing Noggin. Check [docs/setup.md](../blob/main/docs/setup.md) first: every setting is there, step by step.
+        **Leave out tokens, keys, passwords, database ids, private links and real names.**
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you're trying to do and where you got stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you've tried
+  - type: input
+    id: version
+    attributes:
+      label: Noggin version
+      description: The dashboard fills this in when you use "Send feedback". Otherwise see Status in the sidebar.

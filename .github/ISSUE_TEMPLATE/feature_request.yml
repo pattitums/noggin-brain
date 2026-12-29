@@ -1,0 +1,57 @@
+name: Idea or feature request
+description: Suggest something new, or a better way to do something Noggin already does.
+title: "[Idea]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas that are still loose fit better in [Discussions > Ideas](../discussions/categories/ideas), where others can add to them.
+        Open an issue here when you know what you'd like to happen.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation and what gets in the way today. Real examples help most (with made-up names).
+      placeholder: When I capture a receipt photo, I have to pick the category by hand every time...
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: What you'd like to happen. A rough idea is fine.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Noggin?
+      options:
+        - The brain (chat, memory, tools)
+        - The dashboard
+        - An existing plugin
+        - A new plugin or connector
+        - Setup, settings or docs
+        - Something else
+  - type: input
+    id: plugin
+    attributes:
+      label: Which plugin or service?
+      description: For example money, calendar, notes, or a service Noggin doesn't connect to yet.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do instead today?
+      description: Workarounds you use, or other tools that do this well.
+  - type: input
+    id: version
+    attributes:
+      label: Noggin version
+      description: The dashboard fills this in when you use "Send feedback".
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I'd like to build this myself (as a plugin if it can be one; see docs/plugins.md)

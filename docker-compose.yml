@@ -1,0 +1,66 @@
+# Run the whole Noggin locally (OrbStack or Docker Desktop):
+#   cp .env.example .env   # fill in tokens
+#   docker compose up -d --build
+# Dashboard: http://localhost:8080   (OrbStack also serves http://dashboard.noggin-brain.orb.local)
+# Backend API docs: http://localhost:8000/docs
+# Ports: set DASHBOARD_PORT / BACKEND_PORT in .env if 8080 or 8000 is taken.
+# Both listen on this computer only (BIND_ADDRESS=127.0.0.1). To reach the dashboard from
+# your phone or another device, use Tailscale (docs/remote-access.md) rather than opening ports.
+# From a browser that can't run Tailscale (a work computer), use the optional Cloudflare Tunnel
+# below: set COMPOSE_PROFILES=cloudflare in .env (docs/cloudflare-tunnel.md).
+# Notes folders (Obsidian vaults etc.): set NOTES_LIBRARY_PATH in .env to the folder that holds
+# them (by default ./notes in this repo), then pick folders in the dashboard: Notes > Folders.
+
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      NOTES_LIBRARY_HOST: ${NOTES_LIBRARY_PATH:-./notes}   # [plugin: notes] shown in Notes > Folders
+    volumes:
+      - kms-data:/data
+      # [plugin: notes] The notes library: the folder that holds your notes folders. Pick the ones
+      # to use in the dashboard (Notes > Folders). NOTES_LIBRARY_PATH in .env moves it, e.g. to
+      # your iCloud Obsidian folder; then run docker compose up -d. Created if it doesn't exist.
+      - type: bind
+        source: ${NOTES_LIBRARY_PATH:-./notes}
+        target: /library
+        bind:
+          create_host_path: true
+      # Daily database copies (backup plugin), outside the volume. BACKUP_PATH in .env moves them.
+      - ${BACKUP_PATH:-./backups}:/backups
+      # Plugins from other people: one folder each in extra-plugins/ (docs/plugins.md, "Extra plugins").
+      - ./extra-plugins:/extra-plugins:ro
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"   # API docs and local tools; other devices use the dashboard's /api
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ./dashboard
+      # Extra plugins' dashboard tabs (extra-plugins/<id>/dashboard/) are built in too.
+      additional_contexts:
+        extra-plugins: ./extra-plugins
+    depends_on:
+      - backend
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${DASHBOARD_PORT:-8080}:80"
+    # Port 8081 is for the Cloudflare Tunnel only and is never published on this computer.
+    restart: unless-stopped
+
+  # Optional: reach the dashboard from any browser through Cloudflare, signed in with Cloudflare
+  # Access. Starts only with COMPOSE_PROFILES=cloudflare and CLOUDFLARE_TUNNEL_TOKEN in .env.
+  # Point the tunnel's route at http://dashboard:8081. See docs/cloudflare-tunnel.md.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2   # a fixed version, raised with Noggin releases
+    profiles: ["cloudflare"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - dashboard
+    restart: unless-stopped
+
+volumes:
+  kms-data:

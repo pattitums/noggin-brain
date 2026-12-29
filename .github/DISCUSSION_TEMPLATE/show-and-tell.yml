@@ -1,0 +1,17 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Show how you use Noggin, a routine or skill that works well, or a plugin you made.
+        Screenshots are welcome; blur anything personal.
+  - type: textarea
+    id: what
+    attributes:
+      label: What you're sharing
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Plugin repository
+      description: If it's a plugin others can add to `extra-plugins/`, its link.

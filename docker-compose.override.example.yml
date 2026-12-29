@@ -1,0 +1,17 @@
+# [plugin: notes] Part of the notes plugin; removed with it.
+# You usually don't need this file: set NOTES_LIBRARY_PATH in .env and pick notes folders
+# in the dashboard, Notes > Folders. Use it only for a folder outside that library.
+# Copy to docker-compose.override.yml (gitignored); Compose merges it into docker-compose.yml
+# on `docker compose up`. Each folder is mounted at /notes/<Name>; <Name> is what the
+# dashboard and the brain call it. Work space folders go under /notes-work/<Name>.
+# Paths must be absolute (no ~), and quoting them makes spaces and ~ in folder names safe.
+#
+# Or run: scripts/add-notes-folder.sh "/path/to/folder" Name
+
+services:
+  backend:
+    volumes:
+      - type: bind
+        source: "/Users/you/Notes/Podcast"
+        target: "/notes/Podcast"
+      # Read-only from Noggin side? Add `read_only: true` here, or list it in NOTES_READ_ONLY.

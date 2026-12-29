@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/pattitums/noggin-brain/discussions/categories/q-a
+    about: How do I set up, use or change something? Ask in Discussions.
+  - name: Share your setup or a plugin
+    url: https://github.com/pattitums/noggin-brain/discussions/categories/show-and-tell
+    about: Show how you use Noggin, or a plugin you made for others to add.
+  - name: Report a security problem
+    url: https://github.com/pattitums/noggin-brain/security/advisories/new
+    about: Privately, so it can be fixed before anyone else knows. Please don't open a public issue.

@@ -1,0 +1,13 @@
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+httpx==0.29.0
+numpy>=2.1
+fastembed==0.9.1  # the built-in embedding model for search by meaning (ONNX, CPU only)
+anthropic==2.17.0
+pydantic-settings>=2.6
+pyyaml==6.0.3
+icalendar==7.3.2
+recurring-ical-events==3.8.2
+python-dateutil>=2.9  # repeating events in the calendar
+mcp==2.3.0
+pyjwt[crypto]==2.15.1

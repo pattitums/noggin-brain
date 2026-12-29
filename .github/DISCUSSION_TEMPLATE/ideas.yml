@@ -1,0 +1,28 @@
+title: "Idea: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share an idea while it's still loose: others can add to it, and good ones become issues.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you'd like Noggin to do, and the situation where it would help.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Noggin?
+      options:
+        - The brain (chat, memory, tools)
+        - The dashboard
+        - An existing plugin
+        - A new plugin or connector
+        - Setup, settings or docs
+        - Something else
+  - type: input
+    id: version
+    attributes:
+      label: Noggin version

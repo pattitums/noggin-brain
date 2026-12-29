@@ -1,0 +1,84 @@
+name: Something isn't working
+description: Report a bug, an error or something that behaves differently than the docs say.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Before you send it, check the issue doesn't hold anything personal:
+        **no tokens, API keys, passwords, database ids, calendar or feed links, email addresses or real names.**
+        Logs from `docker compose logs backend` can contain them; blank them out first.
+
+        Found a security problem? Don't open an issue. Report it privately instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        I asked the brain "what did I spend on food this week?" and expected a total.
+        It answered "I can't reach Money" although the Money tab works.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The steps, one per line. Say if it happens every time or only sometimes.
+      placeholder: |
+        1. Open the Money tab
+        2. Add an expense
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Noggin version
+      description: The dashboard fills this in when you use "Send feedback". Otherwise see Status in the sidebar (or More on a phone).
+      placeholder: "2027.1.0"
+    validations:
+      required: true
+  - type: input
+    id: plugins
+    attributes:
+      label: Plugins that are on
+      description: Plugin ids, comma-separated. The dashboard fills this in when you use "Send feedback".
+      placeholder: "calendar, money, notes, tasks"
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it run?
+      options:
+        - Docker on a Mac
+        - Docker on Windows
+        - Docker on Linux
+        - A VPS or home server
+        - Without Docker (uvicorn / npm run dev)
+        - Something else
+  - type: dropdown
+    id: brain
+    attributes:
+      label: Brain provider
+      description: Only if the problem involves the brain.
+      options:
+        - Claude (Anthropic)
+        - Ollama or another local model
+        - Another OpenAI-style provider
+        - Not about the brain
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where did you see it?
+      multiple: true
+      options:
+        - Dashboard in a desktop browser
+        - Dashboard on a phone
+        - Telegram
+        - A Claude app (MCP)
+        - The API or a script
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: Paste the lines around the error. Blank out anything personal first. This is shown as code, so no backticks are needed.
+      render: text

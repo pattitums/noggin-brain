@@ -1,0 +1,23 @@
+.env
+*.db
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+.DS_Store
+
+# Local notes folder mounts (personal paths)
+docker-compose.override.yml
+
+# The default notes library (NOTES_LIBRARY_PATH): your own notes
+/notes/
+
+# Database backups (personal data)
+backups/
+
+# Settings exported from the dashboard can hold tokens
+kms-settings-*.json
+
+# Extra plugins are their own repositories (see extra-plugins/README.md)
+extra-plugins/*
+!extra-plugins/README.md

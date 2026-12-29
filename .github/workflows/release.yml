@@ -1,0 +1,173 @@
+name: Release
+
+# A release is made by merging a pull request that changes the version
+# (python3 scripts/kms_release.py prepare; see docs/releases.md). This workflow then runs the
+# checks, builds the backend and dashboard images for Intel/AMD and ARM (Apple silicon,
+# Raspberry Pi), pushes them to the GitHub Container Registry, and publishes the GitHub release
+# with that version's changelog, which also creates the tag vYEAR.MONTH.PATCH.
+# Run it by hand (Actions > Release > Run workflow) to retry a release that failed part-way.
+#
+# Public copy: when the repository variable PUBLIC_REPO (owner/name) and the secret
+# PUBLIC_REPO_TOKEN are set, each release is also pushed to that repository as one new commit
+# with only the release's files: no earlier history, pull requests or personal author details.
+# That repository runs this same workflow and publishes its own release and images.
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/app/core/version.py]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create the tag and the release
+  packages: write   # push the images
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+      images: ${{ steps.v.outputs.images }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: v
+        name: Is there a new version to release?
+        run: |
+          version=$(python3 scripts/kms_release.py current)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "images=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          if ! [[ $version =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+$ ]]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "$version isn't a release version"; exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "v$version is already released"; exit 0
+          fi
+          python3 scripts/kms_release.py check --tag "v$version"
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    needs: [plan, checks]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        part: [backend, dashboard]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tags
+        id: tags
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          IMAGE: ${{ needs.plan.outputs.images }}-${{ matrix.part }}
+        run: |
+          month=${VERSION%.*}   # 2027.1.0 -> 2027.1: the newest release of that month
+          echo "tags=$IMAGE:$VERSION,$IMAGE:$month,$IMAGE:stable" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./${{ matrix.part }}
+          build-contexts: extra-plugins=./extra-plugins
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.part }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.part }}
+
+  publish:
+    needs: [plan, images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: GitHub release with the changelog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          IMAGES: ${{ needs.plan.outputs.images }}
+        run: |
+          python3 scripts/kms_release.py notes "$VERSION" > notes.md
+          cat >> notes.md <<NOTES
+
+          ---
+          **Update:** \`scripts/update.sh\` (or \`scripts/update.sh v$VERSION\`), or with images \`KMS_IMAGE_TAG=$VERSION\`. See docs/releases.md.
+          Images: \`$IMAGES-backend:$VERSION\` and \`$IMAGES-dashboard:$VERSION\`.
+          NOTES
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Noggin $VERSION" --notes-file notes.md
+
+  # GitHub keeps new container images private, even in a public repository, and has no API to
+  # change that. This only warns: the release itself is already out.
+  images-public:
+    needs: [plan, publish]
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Can anyone download the images?
+        env:
+          IMAGES: ${{ needs.plan.outputs.images }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          OWNER: ${{ github.repository_owner }}
+          OWNER_TYPE: ${{ github.event.repository.owner.type }}
+        run: |
+          kind=users; [ "$OWNER_TYPE" = "Organization" ] && kind=orgs
+          for part in backend dashboard; do
+            name="${IMAGES#ghcr.io/}-$part"
+            # Asked without signing in, the registry gives a token only for a public image.
+            code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --max-time 30 \
+              "https://ghcr.io/token?service=ghcr.io&scope=repository:$name:pull" || true)
+            case "$code" in
+              200) echo "$name:$VERSION is public" ;;
+              401|403) echo "::warning title=Image is private::Nobody else can download $name yet. Make it public (once): https://github.com/$kind/$OWNER/packages/container/${name#*/}/settings" ;;
+              *) echo "::warning title=Image not checked::ghcr.io answered '$code' for $name, so its visibility wasn't checked." ;;
+            esac
+          done
+
+  mirror:
+    needs: [plan, publish]
+    if: vars.PUBLIC_REPO != '' && vars.PUBLIC_REPO != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: src
+      - name: Push the release to the public repository as one commit
+        env:
+          TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          PUBLIC_REPO: ${{ vars.PUBLIC_REPO }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "PUBLIC_REPO_TOKEN isn't set"; exit 1; }
+          url="https://x-access-token:${TOKEN}@github.com/${PUBLIC_REPO}.git"
+          if git ls-remote --exit-code "$url" refs/heads/main >/dev/null 2>&1; then
+            git clone --quiet --depth 1 --branch main "$url" pub
+          else
+            git init --quiet -b main pub && git -C pub remote add origin "$url"
+          fi
+          rsync -a --delete --exclude .git src/ pub/
+          cd pub
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Noggin $VERSION" -m "See CHANGELOG.md for what changed."
+          git push --quiet origin main

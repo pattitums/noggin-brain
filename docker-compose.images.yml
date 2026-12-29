@@ -1,0 +1,15 @@
+# Run release images instead of building from this folder (docs/releases.md, "Using images").
+# Turn it on in .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.images.yml
+#   KMS_IMAGE_TAG=stable        # or a month (2027.1), or one release (2027.1.0)
+# Then update with: docker compose pull && docker compose up -d
+# Images from a private repository need `docker login ghcr.io` first. The dashboard image has
+# no extra plugins in it: if you use one with a dashboard tab, build from source instead.
+
+services:
+  backend:
+    image: ${KMS_IMAGES:-ghcr.io/pattitums/noggin-brain}-backend:${KMS_IMAGE_TAG:-stable}
+    pull_policy: always
+  dashboard:
+    image: ${KMS_IMAGES:-ghcr.io/pattitums/noggin-brain}-dashboard:${KMS_IMAGE_TAG:-stable}
+    pull_policy: always
