@@ -37,13 +37,39 @@ def windows(today: date) -> list[tuple[str, date]]:
     return out
 
 
+def open_dates(today: date) -> list[tuple[str, date]]:
+    """The reminder window plus the latest 15th and 30th before it, so a bill that was missed stays
+    listed until the same day of the next month comes up."""
+    out = set(windows(today))
+    prev = date(today.year - (today.month == 1), (today.month - 2) % 12 + 1, 1)
+    nxt = date(today.year + (today.month == 12), today.month % 12 + 1, 1)
+    for cycle in CYCLES:
+        dates = [due_date(cycle, m.year, m.month) for m in (prev, today, nxt)]
+        out.add((cycle, max(d for d in dates if (d - today).days <= settings().lead_days)))
+    return sorted(out, key=lambda x: x[1])
+
+
 async def upcoming(today: date | None = None) -> list[dict]:
     """Each due date in the reminder window, with the bills still unpaid for it."""
     today = today or local_today()
-    out = []
-    for cycle, d in windows(today):
-        bills = await money.bills(d.strftime("%Y-%m"))
-        unpaid = [b for b in bills["unpaid"] if b.get("cycle") == cycle]
+    return await _unpaid(windows(today), today)
+
+
+async def outstanding(today: date | None = None) -> list[dict]:
+    """Like upcoming, with bills still unpaid from the last 15th and 30th too, however late."""
+    today = today or local_today()
+    return await _unpaid(open_dates(today), today)
+
+
+async def _unpaid(dates: list[tuple[str, date]], today: date) -> list[dict]:
+    out, months = [], {}
+    for cycle, d in dates:
+        month = d.strftime("%Y-%m")
+        if month not in months:
+            months[month] = await money.bills(month)
+        bills = months[month]
+        # A bill added this month wasn't missed last month.
+        unpaid = [b for b in bills["unpaid"] if b.get("cycle") == cycle and (b.get("since") or "") <= month]
         out.append({"cycle": cycle, "due": d.isoformat(), "days_left": (d - today).days,
                     "month_column": bills["month_column"], "unpaid": unpaid})
     return out

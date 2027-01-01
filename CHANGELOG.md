@@ -7,6 +7,30 @@ A release lists what you must do first under **Before you update**.
 
 ## [Unreleased]
 
+## [2027.1.0] - 2027-01-01
+
+A small release for Money and bills, in time for the new year.
+
+- **Bills you missed stay in view:** Bills due is now a table, with the most overdue bills first.
+- **A clean start to the year in Notion:** January's bills no longer show as paid because of last year's ticks.
+- **Salary in Notion keeps its amount** when Net Amount is a formula.
+- **Moving Money out of Notion brings more with it:** notes, kept ticks and changes since your last copy.
+
+### Before you update
+If you keep Money in Noggin (the default), there is nothing to do. If you keep it in Notion:
+
+- **Add a bill tracker for 2027** when you're ready: make it in Notion with every box unticked and add `Bill Loan Tracker 2027=<id>` to `NOTION_DATABASES`, next to the 2026 one. Until then Noggin keeps your 2027 ticks. [How the yearly trackers work](https://github.com/pattitums/noggin-brain/blob/main/docs/money.md#bill-loan-tracker-one-per-year).
+- **Fix salaries that show 0:** after updating, tap each one on the Money tab and enter the amount again.
+- **Columns with other names:** if the Salary Tracker's deductions column isn't called Deductions, set `MONEY_SALARY_DEDUCTIONS`. Before you use **Copy into Noggin**, set `MONEY_SALARY_NOTES` and `MONEY_CONSUMPTION_NOTES` if your notes columns aren't called Notes (Salary Tracker) and Remarks (Consumption Tracker).
+
+### Changed
+- **Bills due** is now a table with each bill's due date and how late it is, and it keeps showing bills you haven't paid from the last 15th and 30th, the most overdue first. Before, they left the tab 3 days after the due date. A missed bill stays until the same day of the next month comes up. The brain's answer to "which bills are unpaid?" includes them too. Reminders still stop after `REMINDERS_OVERDUE_DAYS`.
+
+### Fixed
+- **Copy into Noggin** on the Money tab brings more across: notes on salary and utility bills, and ticks Noggin keeps for a year with no bill tracker yet. Running it again while Money is still in Notion now also updates rows you changed in Notion since the last copy and removes ones you deleted, and it says how many rows had no date and were left out. After you switch to `MONEY_STORE=local`, Undo and changes that waited offline still work on entries made in Notion. If your notes columns aren't called Notes (Salary Tracker) and Remarks (Consumption Tracker), set `MONEY_SALARY_NOTES` and `MONEY_CONSUMPTION_NOTES` before you copy.
+- Money kept in Notion: salary logged under **Money in** no longer shows as 0 when Net Amount in your Salary Tracker is a formula. Noggin now fills in Gross Amount and Deductions so the net comes to what you logged, and changing the amount works too. A salary already showing 0 has no amount in Notion: tap it on the Money tab and enter the amount again. If your deductions column isn't called Deductions, set `MONEY_SALARY_DEDUCTIONS`.
+- Money kept in Notion: bills for a new year no longer show as paid because of last year's ticks. Each bill tracker now counts only for the year in its name. Until you add the new year's tracker, Money lists last year's bills as unpaid and keeps your ticks in Noggin. To tick them in Notion, make the new tracker and add it to `NOTION_DATABASES` with the new year in its name (`Bill Loan Tracker 2027=<id>`); `MONEY_BILLS_DB` can stay as it is.
+
 ## [2026.12.0] - 2026-12-29
 
 **The first public release of Noggin**, a second brain you run on your own computer. It connects the

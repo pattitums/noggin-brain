@@ -55,7 +55,7 @@ The core routes come first, then one section per plugin.
 | GET | `/api/brain/chips` | Quick prefixes for the chat input ("todo", "note"…), most used first |
 | GET | `/api/brain/models` | Every model in use: the ladder, the models each job tries and the last that answered, the embedding model, whether the local model is reachable, last fallback |
 | GET | `/api/brain/route` | Which models a job tries, in order, before it runs (`task=chat` by default) |
-| GET/POST/DELETE | `/api/brain/memories` | View, add, forget memories (`q` searches by words and meaning); a forget can be undone under changes |
+| GET/POST/DELETE | `/api/brain/memories`, `/api/brain/memories/{id}` (DELETE) | View, add, forget memories (`q` searches by words and meaning); a forget can be undone under changes |
 | PATCH | `/api/brain/memories/{id}` | Change a memory's `text` or `kind`; recorded as a change, so it can be undone |
 | POST | `/api/brain/reply` | Reply to a memory or a log entry such as a capture (`kind` = `memory` or `activity`, `id`, `message`, optional `conversation_id`): the brain acts on it with its tools and answers like `/chat`. A capture's kept photos go with it |
 | POST | `/api/brain/transcribe` | Speech to text through your own server (`VOICE_URL`): the body is the audio clip (`audio/webm`, `audio/mp4`...), `lang` the language; answers `{"text"}` |
@@ -242,7 +242,7 @@ The core routes come first, then one section per plugin.
 |---|---|---|
 | GET | `/api/money/summary?month=YYYY-MM` | Spent by category, money in (`income`), `left`, the month's `journal` and `accounts`, salary, bills paid/unpaid, utilities |
 | GET/POST | `/api/money/expenses?month=` | Expenses for a month / log one (`item`, `amount`, optional `category`, `payment`, `date`, `notes`, `windfall`: the extra money that paid for it, such as a bonus or a loan; still counted as spending) |
-| GET | `/api/money/bills?month=` | Bills and loans for a month, paid or not |
+| GET | `/api/money/bills?month=` | Bills and loans for a month, paid or not; `note` when Notion has no bill tracker for that year |
 | POST | `/api/money/bills/{id}/paid` | Tick a bill or loan paid for a month |
 | POST/DELETE | `/api/money/bills`, `/api/money/bills/{id}` | Start or stop tracking a bill or loan |
 | PATCH | `/api/money/expenses/{id}` | Change an expense: send only the fields to change (`item`, `amount`, `category`, `payment`, `date`, `notes`, `windfall`). Answers with the row, `before` (the old values) and `notion` (`synced`, `not synced: …`, or null when there's no Notion row to keep in step) |
@@ -253,7 +253,7 @@ The core routes come first, then one section per plugin.
 | PATCH/DELETE | `/api/money/income/{id}` | Change money in (send only the fields to change; answers with `before`) / delete it |
 | POST | `/api/money/utilities` | Record a utility bill (`type`, optional `start`, `end`, `due`: the amount, `used`, `rate`) |
 | GET | `/api/money/store` | Where Money keeps its data: `local` or `notion` |
-| POST | `/api/money/import-notion` | Copy the Notion money trackers into Noggin (skips rows copied before) |
+| POST | `/api/money/import-notion` | Copy the Notion money trackers into Noggin (run again, it adds new rows; while money is kept in Notion it also updates the ones copied before) |
 | GET | `/api/money/options` | Categories, payment methods and windfall sources for expenses |
 | GET | `/api/money/compare?month=` | Spending by category vs the month before, plus salary |
 | GET | `/api/money/utilities` | Utility readings and amounts over time, per bill type |
@@ -265,7 +265,7 @@ The core routes come first, then one section per plugin.
 
 | Method | Path | What |
 |---|---|---|
-| GET/POST | `/api/reminders/upcoming`, `/api/reminders/check` | Bills due around the next 15th/30th that aren't ticked / check now |
+| GET/POST | `/api/reminders/upcoming`, `/api/reminders/check` | Bills that aren't ticked, due around the next 15th/30th or late from the last ones (`days_left` below 0) / check now |
 <!-- /plugin: reminders -->
 
 <!-- plugin: brief -->

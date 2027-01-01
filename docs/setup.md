@@ -247,13 +247,13 @@ Money works on its own: money in and out, bills and loans, and utility bills are
 - Capture box, 📷: drop a receipt photo or a payment-app screenshot. It reads the amount, merchant and payment method and logs the expense. If it got something wrong, open **Captures**, press **Reply** on that capture and say what to fix ("that was 500, not 50"): the brain looks at the photo again and changes what it filed. Photos are kept for `BRAIN_KEEP_IMAGES_DAYS` (14) days, then deleted; `0` keeps none.
 - Capture box: "paid electricity 3,420 today". It logs the expense and ticks that bill as paid for this month.
 - Money tab > Write review: a short month-end review. It is also written automatically on the 1st at 08:00 for the month before.
-- Schedule tab > Bill reminders > Run now: a notification for bills due around the 15th/30th that aren't ticked.
+- Schedule tab > Bill reminders > Run now: a notification for bills due around the 15th/30th that aren't ticked. The **Bills due** tab also keeps showing ones you missed.
 
 Choices in the expense form come from `MONEY_CATEGORIES` and `MONEY_PAYMENT_METHODS`, plus any you've used.
 
-**Keep money in Notion instead.** If you already track money in Notion with the layout in [money.md](money.md), list the four trackers in `NOTION_DATABASES`. With the expense tracker listed, Money uses Notion (`MONEY_STORE=auto`). Set `MONEY_STORE=local` or `MONEY_STORE=notion` to choose for yourself. When 2027 starts, make the new bill tracker, add it to `NOTION_DATABASES` as `Bill Loan Tracker 2027=<id>` and set `MONEY_BILLS_DB=Bill Loan Tracker 2027`.
+**Keep money in Notion instead.** If you already track money in Notion with the layout in [money.md](money.md), list the four trackers in `NOTION_DATABASES`. With the expense tracker listed, Money uses Notion (`MONEY_STORE=auto`). Set `MONEY_STORE=local` or `MONEY_STORE=notion` to choose for yourself. Each bill tracker covers one year: for 2027, make a new one and add it to `NOTION_DATABASES` as `Bill Loan Tracker 2027=<id>`, next to the 2026 one. Until you do, Money lists the 2026 bills as unpaid for the new year and keeps your ticks in Noggin.
 
-**Move from Notion to Noggin.** On the Money tab, **Copy into Noggin** copies your Notion trackers (expenses, salary, utilities, bills, and this year's paid months) into Noggin's database. Running it again copies only new rows. Then set `MONEY_STORE=local` on the Settings tab. Your Notion trackers stay as they are.
+**Move from Notion to Noggin.** On the Money tab, **Copy into Noggin** copies your Notion trackers (expenses, salary, utilities, bills, and the paid months in each bill tracker you list) into Noggin's database. Notes come too; payslip files stay in Notion. Running it again while Money is still kept in Notion adds new rows and brings the ones copied before up to date. Then set `MONEY_STORE=local` on the Settings tab straight away, so nothing new goes to Notion in between; it works at once, with no restart. Your Notion trackers stay as they are.
 <!-- /plugin: money -->
 
 <!-- plugin: capacities -->

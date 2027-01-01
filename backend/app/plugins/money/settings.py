@@ -41,6 +41,9 @@ class MoneySettings(BaseSettings):
     salary_date: str = "Pay Date"  # property name in your Salary Tracker
     salary_net: str = "Net Amount"  # property name in your Salary Tracker
     salary_gross: str = "Gross Amount"  # property name in your Salary Tracker
+    # Written only when Net Amount is a formula, so that gross minus deductions comes to the net.
+    salary_deductions: str = "Deductions"  # property name in your Salary Tracker
+    salary_notes: str = "Notes"  # property name in your Salary Tracker
 
     # Consumption Tracker fields
     consumption_type: str = "Bill Type"  # property name in your Consumption Tracker
@@ -48,6 +51,7 @@ class MoneySettings(BaseSettings):
     consumption_due: str = "Amount Due"  # property name in your Consumption Tracker
     consumption_used: str = "Amt Consumed"  # property name in your Consumption Tracker
     consumption_rate: str = "Rate"  # property name in your Consumption Tracker
+    consumption_notes: str = "Remarks"  # property name in your Consumption Tracker
 
     # Bill Loan Tracker fields: one checkbox per month, plus a 15th/30th select
     bills_title: str = "Bill/Loan"  # property name in your Bill Loan Tracker
@@ -105,7 +109,10 @@ EXPLAIN = {
     "expenses_db": _tracker("expense", "Expense Tracker"),
     "salary_db": _tracker("salary", "Salary Tracker"),
     "consumption_db": _tracker("utilities (consumption)", "Consumption Tracker"),
-    "bills_db": _tracker("bills and loans", "Bill Loan Tracker 2026"),
+    "bills_db": {**_tracker("bills and loans", "Bill Loan Tracker 2026"),
+                 "what": "Only when Money is kept in Notion: the name you gave your bills and loans database in the "
+                         "Notion databases setting (the part before =). With a year in the name, next year's tracker "
+                         "is picked up by itself: list it with the same name and the new year."},
     "expense_title": _column("Expense Tracker", "what you bought", "Expense"),
     "expense_amount": _column("Expense Tracker", "the amount paid", "Amount Paid"),
     "expense_date": _column("Expense Tracker", "the date", "Date"),
@@ -116,11 +123,14 @@ EXPLAIN = {
     "salary_date": _column("Salary Tracker", "the pay date", "Pay Date"),
     "salary_net": _column("Salary Tracker", "take-home pay", "Net Amount"),
     "salary_gross": _column("Salary Tracker", "pay before deductions", "Gross Amount"),
+    "salary_deductions": _column("Salary Tracker", "deductions (used when take-home pay is a formula)", "Deductions"),
+    "salary_notes": _column("Salary Tracker", "notes", "Notes"),
     "consumption_type": _column("Consumption Tracker", "the kind of bill (electricity, water…)", "Bill Type"),
     "consumption_dates": _column("Consumption Tracker", "the dates the bill covers", "Covered Dates"),
     "consumption_due": _column("Consumption Tracker", "the amount due", "Amount Due"),
     "consumption_used": _column("Consumption Tracker", "how much you used", "Amt Consumed"),
     "consumption_rate": _column("Consumption Tracker", "the price per unit", "Rate"),
+    "consumption_notes": _column("Consumption Tracker", "notes", "Remarks"),
     "bills_title": _column("Bill Loan Tracker", "the bill or loan name", "Bill/Loan"),
     "bills_cycle": _column("Bill Loan Tracker", "whether it's due on the 15th or 30th", "15th/30th"),
     "bills_months": {

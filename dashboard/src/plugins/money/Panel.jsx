@@ -278,6 +278,7 @@ export default function MoneyPanel({ version, onChange }) {
           )}
 
           <h3>Bills and loans ({local ? monthName(month) : data.bills?.month_column})</h3>
+          {data.bills?.note && <p className="muted small-text">{data.bills.note}</p>}
           {data.bills?.error ? <p className="error">{data.bills.error}</p> : (
             <Bills bills={data.bills} month={month} ticking={ticking} onToggle={togglePaid} onStop={local ? stopBill : null} />
           )}
@@ -619,6 +620,8 @@ function Where({ store, onDone, onError }) {
     try {
       const r = await api("/api/money/import-notion", { method: "POST" });
       onDone(`Copied ${r.expenses} expenses, ${r.salary} payslips, ${r.bills} bills and ${r.utilities} utility bills into Noggin. `
+        + (r.changed || r.removed ? `Brought ${r.changed + r.removed} copied before up to date. ` : "")
+        + (r.no_date ? `${r.no_date} ${r.no_date === 1 ? "row has" : "rows have"} no date in Notion, so ${r.no_date === 1 ? "it wasn't" : "they weren't"} copied. ` : "")
         + "To use the copy, set Money's MONEY_STORE to local on the Settings tab.");
     } catch (err) { onError(err.message); } finally { setCopying(false); }
   }

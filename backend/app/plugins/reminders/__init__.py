@@ -12,7 +12,7 @@ router = APIRouter()
 
 @router.get("/upcoming")
 async def upcoming():
-    return await service.upcoming()
+    return await service.outstanding()
 
 
 @router.post("/check")
@@ -21,7 +21,7 @@ async def check():
 
 
 async def _bills_due(a):
-    return await service.upcoming()
+    return await service.outstanding()
 
 
 def status() -> Status:
@@ -43,8 +43,8 @@ plugin = Plugin(
     name="Bill reminders",
     description="Reminds you of unpaid bills and loans around the 15th and 30th.",
     router=router,
-    tools=[ToolSpec("bills_due", "Bills and loans due around the next 15th/30th (or recently overdue) that are not "
-                    "ticked as paid yet.", obj_schema({}), _bills_due)],
+    tools=[ToolSpec("bills_due", "Bills and loans not ticked as paid yet: due around the next 15th/30th, or late from "
+                    "the last ones (days_left below 0).", obj_schema({}), _bills_due)],
     jobs=[Job("bill-reminders", "Notify about unpaid bills near the 15th and 30th", settings().at, service.check)],
     requires=["money"],
     status=status,

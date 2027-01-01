@@ -1379,6 +1379,21 @@ label.gross-field { display: flex; flex-direction: row; text-align: left; margin
   .table.accounts td { white-space: nowrap; }
 }
 
+/* Bills due */
+.table.bills-due { max-width: 860px; }  /* keeps a bill close to its date on a wide screen */
+.table.bills-due td { vertical-align: middle; }
+.table.bills-due th:not(:first-child), .table.bills-due td:not(:first-child) { white-space: nowrap; width: 1%; padding-left: var(--sp-6); }
+.table.bills-due td:first-child { white-space: normal; overflow-wrap: anywhere; max-width: none; }
+.table.bills-due td:last-child { text-align: right; }
+.table.bills-due button { margin-left: 0; }
+.table.bills-due .late { color: var(--error); }
+.table.bills-due .due-line { display: none; font-size: var(--fs-sm); }
+@media (max-width: 520px) {
+  .table.bills-due .due-col { display: none; }
+  .table.bills-due .due-line { display: block; margin-top: 2px; }
+  .table.bills-due th:not(:first-child), .table.bills-due td:not(:first-child) { padding-left: var(--sp-2); }
+}
+
 /* The calendar's swipe area adds no box of its own, so the layout rules above still apply. */
 .cal-swipe { display: contents; }
 

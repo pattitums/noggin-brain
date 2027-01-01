@@ -2,6 +2,7 @@
 The data lives in store.py: Noggin's database, or your Notion trackers (MONEY_STORE)."""
 
 import asyncio
+import json
 import logging
 from collections import defaultdict
 from datetime import date
@@ -120,13 +121,17 @@ async def bills(month: str | None = None) -> dict:
     """Bills/loans for the month, split into paid and unpaid, by 15th/30th cycle."""
     start, _, m = month_range(month)
     key = start.strftime("%Y-%m")
-    rows = await store.current().bills(key)
+    where = store.current()
+    rows = await where.bills(key)
     out = {"month": key, "month_column": store.settings().month_column(m), "unpaid": [], "paid": []}
     for r in rows:
         out["paid" if r["paid"] else "unpaid"].append({"id": r["id"], "url": r["url"], "name": r["name"],
-                                                       "cycle": r["cycle"]})
+                                                       "cycle": r["cycle"],
+                                                       **({"since": r["since"]} if r.get("since") else {})})
     for k in ("paid", "unpaid"):
         out[k].sort(key=lambda e: (e["cycle"] or "zz", e["name"] or ""))
+    if note := where.bills_note(key):
+        out["note"] = note
     return out
 
 
@@ -329,49 +334,107 @@ async def expense_options() -> dict:
 
 
 async def import_from_notion() -> dict:
-    """Copies the Notion trackers into Noggin's database. Rows already copied (by their Notion id)
-    are skipped, so it can be run again. Bill payments come from this year's month checkboxes."""
+    """Copies the Notion trackers into Noggin's database, notes included. It can be run again: new rows
+    are added, and while money is still kept in Notion, rows copied before are brought up to date (changed,
+    or removed when they're gone from Notion). Once money is kept in Noggin, rows copied before are left
+    as they are. Bills come from this year's tracker, and payments from the month checkboxes of every
+    year's tracker listed plus the ticks Noggin keeps for a year without one. Files (payslips) stay in Notion."""
     n, local = store.NotionStore(), store.LocalStore()
     s = store.settings()
-    out = {"expenses": 0, "salary": 0, "bills": 0, "bill_months": 0, "utilities": 0}
+    fresh_copy = store.which() == "notion"
+    out = {"expenses": 0, "salary": 0, "bills": 0, "bill_months": 0, "utilities": 0, "changed": 0, "removed": 0,
+           "no_date": 0}
     store._db()  # makes the tables, and moves salary kept the old way into income first
 
-    have = local.has_refs("money_expenses")
+    def bring_up_to_date(table: str, rows: dict[str, dict]) -> None:
+        if fresh_copy:
+            changed, removed = local.refresh(table, rows)
+            out["changed"] += changed
+            out["removed"] += removed
+
+    rows = {}
     for e in await n.all_expenses():
-        if e["id"] in have or not e["date"]:
+        if not e["date"]:
+            out["no_date"] += 1
             continue
-        await local.add_expense({**e, "date": str(e["date"])[:10], "amount": _num(e["amount"]), "ref": e["id"]})
-        out["expenses"] += 1
+        rows[e["id"]] = {"date": str(e["date"])[:10], "item": e["item"] or "(untitled)", "amount": _num(e["amount"]),
+                         "category": e["category"], "payment": e["payment"], "notes": e["notes"] or None,
+                         "windfall": e["windfall"] or None}
+    have = local.has_refs("money_expenses")
+    bring_up_to_date("money_expenses", {k: {**e, "category": json.dumps(e["category"]),
+                                            "payment": json.dumps(e["payment"])} for k, e in rows.items()})
+    for ref, e in rows.items():
+        if ref not in have:
+            await local.add_expense({**e, "ref": ref})
+            out["expenses"] += 1
 
-    have = local.has_refs("money_income")
+    rows = {}
     for x in await n.salary(None, None):
-        if x["id"] in have or not x["date"]:
+        if not x["date"]:
+            out["no_date"] += 1
             continue
-        await local.add_salary({"date": str(x["date"])[:10], "net": x["net"], "gross": x["gross"], "ref": x["id"]})
-        out["salary"] += 1
+        rows[x["id"]] = {"date": str(x["date"])[:10], "amount": x["net"], "gross": x["gross"] or None,
+                         "notes": x["notes"]}
+    have = local.has_refs("money_income")
+    bring_up_to_date("money_income", rows)
+    for ref, x in rows.items():
+        if ref not in have:
+            await local.add_salary({**x, "net": x["amount"], "ref": ref})
+            out["salary"] += 1
 
-    have = local.has_refs("money_utilities")
+    rows = {}
     for u in await n.utilities(100000):
-        if u["id"] in have:
-            continue
         parts = str(u["period"] or "").split(" → ")
-        await local.add_utility({"type": u["type"], "start": parts[0][:10] or None,
-                                 "end": parts[-1][:10] if len(parts) > 1 else None,
-                                 "due": u["due"], "used": u["used"], "rate": u["rate"], "ref": u["id"]})
-        out["utilities"] += 1
+        rows[u["id"]] = {"type": u["type"], "start": parts[0][:10] or None,
+                         "end": parts[-1][:10] if len(parts) > 1 else None,
+                         "due": u["due"], "used": u["used"], "rate": u["rate"], "notes": u["notes"]}
+    have = local.has_refs("money_utilities")
+    bring_up_to_date("money_utilities", rows)
+    for ref, u in rows.items():
+        if ref not in have:
+            await local.add_utility({**u, "ref": ref})
+            out["utilities"] += 1
 
     year = local_today().year
-    known = {r["ref"]: r["id"] for r in store._db().query("SELECT id, ref FROM money_bills WHERE ref IS NOT NULL")}
-    for m in range(1, 13):
-        key = f"{year}-{m:02d}"
-        for b in await n.bills(key):
-            if b["id"] not in known:
-                known[b["id"]] = (await local.add_bill({"name": b["name"] or "(untitled)", "cycle": b["cycle"],
-                                                        "ref": b["id"]}))["id"]
-                out["bills"] += 1
-            if b["paid"]:
-                await local.set_bill_paid(known[b["id"]], key, True)
-                out["bill_months"] += 1
+    kept = {int(r["month"][:4]) for r in store._db().query("SELECT DISTINCT month FROM money_notion_bill_paid")}
+    copied = store._db().query("SELECT id, name, cycle, ref FROM money_bills WHERE ref IS NOT NULL")
+    known = {r["ref"]: r["id"] for r in copied}
+    same = {store.bill_key(r["name"], r["cycle"]): r["id"] for r in copied}  # the same bill in another year's tracker
+    paid_before = {(r["bill_id"], r["month"]) for r in store._db().query("SELECT bill_id, month FROM money_bill_paid")}
+    fresh, now, paid, unpaid = {}, {}, set(), set()
+    for y in [year] + sorted((set(store.bill_trackers()) | kept) - {year}, reverse=True):
+        for m in range(1, 13):
+            key = f"{y}-{m:02d}"
+            for b in await n.bills(key):
+                bill = known.get(b["id"]) or same.get(store.bill_key(b["name"], b["cycle"]))
+                if bill is None:
+                    if y != year:
+                        continue  # a bill that ended in another year isn't tracked again
+                    bill = (await local.add_bill({"name": b["name"] or "(untitled)", "cycle": b["cycle"],
+                                                  "ref": b["id"]}))["id"]
+                    out["bills"] += 1
+                bill = int(bill)
+                known[b["id"]] = bill
+                if y == year:
+                    fresh[store.bill_key(b["name"], b["cycle"])] = bill
+                    now[bill] = {"name": b["name"] or "(untitled)", "cycle": b["cycle"]}
+                (paid if b["paid"] else unpaid).add((bill, key))
+        same = {**same, **fresh}
+    for bill, key in sorted(paid - paid_before):
+        await local.set_bill_paid(bill, key, True)
+        out["bill_months"] += 1
+    if fresh_copy and now:
+        for bill, key in (unpaid - paid) & paid_before:  # unticked in Notion since the last copy
+            await local.set_bill_paid(bill, key, False)
+            out["changed"] += 1
+        for r in copied:
+            if r["id"] not in now:  # no longer in this year's tracker
+                out["removed"] += bool(store._db().execute(
+                    "UPDATE money_bills SET active = 0 WHERE id = ? AND active = 1", (r["id"],)).rowcount)
+            elif (r["name"], r["cycle"]) != (now[r["id"]]["name"], now[r["id"]]["cycle"]):
+                store._db().execute("UPDATE money_bills SET name = ?, cycle = ? WHERE id = ?",
+                                    (now[r["id"]]["name"], now[r["id"]]["cycle"], r["id"]))
+                out["changed"] += 1
     db.log_activity("money", "import", "Copied Notion money trackers into Noggin: " +
                     ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in out.items()), out)
     out["note"] = (f"Copied from {s.expenses_db}, {s.salary_db}, {s.consumption_db} and {s.bills_db}. "
@@ -416,7 +479,7 @@ async def utility_history(limit: int = 36) -> dict:
     by_type: dict[str, list] = defaultdict(list)
     for r in await store.current().utilities(limit):
         by_type[r["type"] or "Other"].append({"period": r["period"], "used": r["used"], "rate": r["rate"],
-                                              "due": r["due"], "url": r["url"]})
+                                              "due": r["due"], "notes": r["notes"], "url": r["url"]})
     return {k: list(reversed(v)) for k, v in by_type.items()}  # oldest first, for charts
 
 
@@ -427,7 +490,6 @@ bills or loans still unpaid for the month; one practical suggestion for next mon
 
 async def review(month: str | None = None) -> dict:
     """Month-end review, written by the brain (plain fallback), saved to Capacities and notifications."""
-    import json
 
     from ...core.plugin import plugin_ready
 
@@ -462,7 +524,6 @@ async def review(month: str | None = None) -> dict:
 
 
 def stored_review(month: str) -> dict | None:
-    import json
     raw = db.kv_get(f"money:review:{month}")
     return json.loads(raw) if raw else None
 

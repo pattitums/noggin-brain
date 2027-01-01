@@ -42,7 +42,7 @@ The brain is an AI assistant with tools for every plugin you have on. It's the s
 | **Notion** (`notion`) | Browse your databases, edit rows inline or in full, add and delete rows | A Notion integration token |
 | **Capacities** (`capacities`) | Search and read notes as Markdown, create objects, add to the daily note, save links | A Capacities API token |
 | **Money** (`money`) | A journal of money in (salary, freelance pay, gifts, refunds) and money out, spending by category, what's left per account, bills and loans paid or unpaid, utility readings and trends, month-end review; kept in Noggin or in Notion trackers | Nothing |
-| **Bill reminders** (`reminders`) | A notification for unpaid bills around the 15th and 30th | Money |
+| **Bill reminders** (`reminders`) | A notification for unpaid bills around the 15th and 30th, and a **Bills due** tab that keeps missed ones listed | Money |
 | **Email payments** (`mail`) | Your bank's payment emails become expenses in Money, read-only over IMAP. **Bank emails** tab for payees and categories | A mail app password, Money |
 | **Morning brief** (`brief`) | The Today view and the morning brief | Nothing; uses whatever else is on |
 | **Capture** (`capture`) | The capture box and the Captured tab | Nothing |

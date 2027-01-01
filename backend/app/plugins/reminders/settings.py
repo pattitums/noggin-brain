@@ -35,6 +35,6 @@ EXPLAIN = {
     },
     "calendar_events": {
         "label": "Put due bills on the calendar",
-        "what": "Also adds an all-day \"Bills due\" event to your Google Calendar.",
+        "what": "Also adds an all-day \"Bills due\" event to your calendar.",
     },
 }

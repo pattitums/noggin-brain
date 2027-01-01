@@ -37,6 +37,10 @@ Capture and the expense form pick categories and payment methods from the option
 | Pay Date | Date | `MONEY_SALARY_DATE` |
 | Net Amount | Number or formula | `MONEY_SALARY_NET` |
 | Gross Amount | Number | `MONEY_SALARY_GROSS` |
+| Deductions | Number (only needed when Net Amount is a formula) | `MONEY_SALARY_DEDUCTIONS` |
+| Notes | Text (optional, read only) | `MONEY_SALARY_NOTES` |
+
+When Net Amount is a formula, it must be Gross Amount minus Deductions. Noggin then fills in those two so the net comes to the amount you logged. If you give no gross amount, it writes the amount you received as the gross, with 0 deductions.
 
 ## Consumption Tracker (utilities)
 
@@ -49,6 +53,7 @@ One row per bill period, for each utility (electricity, water, fuel...).
 | Amt Consumed | Number (kWh, m³, litres) | `MONEY_CONSUMPTION_USED` |
 | Rate | Number | `MONEY_CONSUMPTION_RATE` |
 | Amount Due | Number or formula | `MONEY_CONSUMPTION_DUE` |
+| Remarks | Text (optional, read only) | `MONEY_CONSUMPTION_NOTES` |
 
 ## Bill Loan Tracker (one per year)
 
@@ -60,4 +65,10 @@ One row per recurring bill or loan, with a checkbox per month that you tick when
 | 15th/30th | Select: `15th` or `30th`, the day it's due | `MONEY_BILLS_CYCLE` |
 | Jan … Dec | Checkbox per month | `MONEY_BILLS_MONTHS` (comma-separated column names, January first) |
 
-Reminders go out around the due day for rows that aren't ticked for the current month. When a new year starts, make that year's tracker, add it to `NOTION_DATABASES` and set `MONEY_BILLS_DB` to its label.
+Reminders go out around the due day for rows that aren't ticked for the current month.
+
+A tracker covers the year in its label. When a new year starts, make that year's tracker with every box unticked and add it to `NOTION_DATABASES` under the same label with the new year (`Bill Loan Tracker 2027=<id>`). Keep the old one listed so past months still show. `MONEY_BILLS_DB` can stay as it is.
+
+Until the new tracker is listed, Money lists the bills from the latest one you have, all unpaid, and keeps the new year's ticks in Noggin. Your old tracker isn't changed. Once you list the new tracker, those ticks still count for bills with the same name and due day.
+
+If the label has no year in it, the same tracker is used every year, so clear its ticks each January.

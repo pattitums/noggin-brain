@@ -2,11 +2,17 @@
 It keeps its data in Noggin's database, or in your Notion trackers when you choose (MONEY_STORE);
 it doesn't need Notion."""
 
+from ...core.config import local_today
 from ...core.plugin import Chip, Job, Plugin, SetupGuide, Status
 from . import service, store
 from .routes import router
 from .settings import settings
 from .tools import TOOLS
+
+
+def _bills_label() -> str:
+    """The bill tracker used this year (one per year when the label has a year in it)."""
+    return store.bill_tracker(local_today().year)[0] or settings().bills_db
 
 
 def status() -> Status:
@@ -17,7 +23,7 @@ def status() -> Status:
         return Status("needs_setup", "MONEY_STORE is notion: set up the Notion plugin, or set MONEY_STORE=local")
     from ..notion.settings import settings as notion_settings
     s = settings()
-    missing = [d for d in (s.expenses_db, s.salary_db, s.consumption_db, s.bills_db) if d not in notion_settings().db_map]
+    missing = [d for d in (s.expenses_db, s.salary_db, s.consumption_db, _bills_label()) if d not in notion_settings().db_map]
     if missing:
         return Status("needs_setup", "Add to NOTION_DATABASES: " + ", ".join(missing))
     return Status("ready", "Kept in your Notion trackers")
@@ -27,7 +33,7 @@ def context() -> str | None:
     s = settings()
     if store.which() == "notion":
         return (f"Money is kept in Notion: expenses in '{s.expenses_db}', salary in '{s.salary_db}', utilities in "
-                f"'{s.consumption_db}', bills/loans in '{s.bills_db}'; money in other than salary is kept in Noggin. "
+                f"'{s.consumption_db}', bills/loans in '{_bills_label()}'; money in other than salary is kept in Noggin. "
                 "Use the money_* tools for these, not notion_*.")
     return ("Money (expenses, income, bills and loans, utilities) is kept in Noggin. Use the money_* tools for it.")
 
